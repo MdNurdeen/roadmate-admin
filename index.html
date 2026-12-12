@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RoadMate Admin</title>
+<meta name="theme-color" content="#101410">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RM Admin">
+<style>
+:root{--ink:#101410;--panel:#171c17;--panel2:#1e241e;--line:#2b332b;--lime:#c6f24e;--lime-dim:#9dc53c;--text:#f2f5ee;--muted:#a7b3a4;--red:#ff7a6b;--amber:#ffc24e;--radius:14px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--ink);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
+button{font:inherit;cursor:pointer}
+input,select{font:inherit}
+.topbar{position:sticky;top:0;z-index:20;background:var(--ink);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.topbar h1{font-size:19px;letter-spacing:.2px}
+.topbar h1 span{color:var(--lime)}
+.ver{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+.topbar .spacer{flex:1}
+.who{font-size:12px;color:var(--muted);max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px}
+.btn:active{background:var(--line)}
+.btn.lime{background:var(--lime);color:#141a08;border-color:var(--lime);font-weight:600}
+.btn.danger{color:var(--red)}
+main{max-width:880px;margin:0 auto;padding:16px}
+.hidden{display:none!important}
+/* login */
+.loginwrap{max-width:400px;margin:8vh auto 0;padding:0 20px}
+.loginwrap .logo{width:72px;height:72px;border-radius:18px;display:block;margin:0 auto 14px}
+.loginwrap h1{text-align:center;font-size:26px}
+.loginwrap h1 span{color:var(--lime)}
+.loginwrap p.sub{text-align:center;color:var(--muted);margin:8px 0 22px;font-size:14px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+.field input{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--text);padding:13px 14px;font-size:16px}
+.loginwrap .btn.lime{width:100%;padding:14px;font-size:16px;border-radius:12px;margin-top:4px}
+.err{color:var(--red);font-size:14px;margin-top:12px;text-align:center;min-height:18px}
+/* overview */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;text-align:left;color:var(--text)}
+.stat b{display:block;font-size:26px;color:var(--lime);font-weight:700}
+.stat span{font-size:13px;color:var(--muted)}
+h2.sec{font-size:16px;margin:22px 0 10px;color:var(--text)}
+h2.sec:first-child{margin-top:2px}
+/* toolbar */
+.toolbar{position:sticky;top:57px;z-index:15;background:var(--ink);padding:10px 0;display:flex;gap:8px;flex-wrap:wrap}
+.toolbar input[type=search]{flex:1;min-width:160px;background:var(--panel);border:1px solid var(--line);border-radius:999px;color:var(--text);padding:10px 16px;font-size:15px}
+.toolbar select{background:var(--panel);border:1px solid var(--line);border-radius:999px;color:var(--text);padding:10px 12px;font-size:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:7px 13px;font-size:13px}
+.chip.on{background:var(--lime);color:#141a08;border-color:var(--lime);font-weight:600}
+/* cards */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:10px;width:100%;text-align:left;color:var(--text)}
+.card .row1{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.card .name{font-size:16px;font-weight:600}
+.card .email{font-size:13px;color:var(--muted);word-break:break-all}
+.card .meta{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.55}
+.card .meta b{color:var(--text);font-weight:600}
+.pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;border-radius:999px;padding:3px 9px;border:1px solid var(--line);color:var(--muted)}
+.pill.open{color:var(--amber);border-color:var(--amber)}
+.pill.accepted{color:#7cc7ff;border-color:#7cc7ff}
+.pill.resolved{color:var(--lime);border-color:var(--lime-dim)}
+.pill.cancelled,.pill.expired{color:var(--red);border-color:var(--red)}
+.pill.live{color:#141a08;background:var(--lime);border-color:var(--lime)}
+.pill.alert{color:var(--lime);border-color:var(--lime-dim)}
+.offer{margin-left:auto;font-size:17px;font-weight:700;color:var(--lime)}
+.empty{color:var(--muted);text-align:center;padding:36px 16px;font-size:15px}
+.countline{color:var(--muted);font-size:13px;margin-bottom:10px}
+/* bottom nav */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--panel);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;background:none;border:none;color:var(--muted);padding:12px 2px 10px;font-size:12px;font-weight:600}
+nav.tabs button.on{color:var(--lime)}
+/* detail sheet */
+.sheetwrap{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.62);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--panel);width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+.sheet h3{font-size:19px;margin-bottom:4px}
+.sheet .close{float:right}
+.kv{font-size:14px;line-height:1.9;color:var(--muted)}
+.kv b{color:var(--text);font-weight:600}
+.timeline{margin-top:12px;border-left:2px solid var(--line);padding-left:16px}
+.timeline div{position:relative;padding:6px 0;font-size:14px;color:var(--muted)}
+.timeline div::before{content:"";position:absolute;left:-21px;top:12px;width:8px;height:8px;border-radius:50%;background:var(--lime)}
+.timeline b{color:var(--text)}
+.mini{font-size:13px;color:var(--muted)}
+.loading{text-align:center;color:var(--muted);padding:60px 16px}
+</style>
+</head>
+<body>
+
+<div id="loginView" class="loginwrap hidden">
+  <img class="logo" src="icon-192.png" alt="">
+  <h1>RoadMate <span>Admin</span></h1>
+  <p class="sub">Owner only. Sign in with your RoadMate email and password.</p>
+  <form id="loginForm">
+    <div class="field"><label for="email">Email</label>
+      <input id="email" type="email" autocomplete="username" required></div>
+    <div class="field"><label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required></div>
+    <button class="btn lime" type="submit" id="loginBtn">Log in</button>
+    <div class="err" id="loginErr"></div>
+  </form>
+</div>
+
+<div id="appView" class="hidden">
+  <header class="topbar">
+    <h1>RoadMate <span>Admin</span></h1>
+    <span class="ver" id="verLabel"></span>
+    <span class="spacer"></span>
+    <span class="who" id="whoLabel"></span>
+    <button class="btn" id="refreshBtn">Refresh</button>
+    <button class="btn danger" id="logoutBtn">Log out</button>
+  </header>
+  <main id="main"><div class="loading">Loading records…</div></main>
+  <nav class="tabs" id="tabs">
+    <button data-tab="overview" class="on">Overview</button>
+    <button data-tab="drivers">Drivers</button>
+    <button data-tab="requests">Requests</button>
+    <button data-tab="cancellations">Cancelled</button>
+    <button data-tab="reports">Reports</button>
+  </nav>
+</div>
+
+<div id="sheetWrap" class="sheetwrap hidden"><div class="sheet" id="sheet"></div></div>
+
+<script>
+"use strict";
+const VERSION = "a1";
+const SB_URL = "https://wyljntcvemegfogokwbi.supabase.co";
+const SB_KEY = "sb_publishable_BCrY1y03auKd904Gxz9KdA_S2xg8pc4";
+const SUPABASE_CDNS = [
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js",
+  "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js",
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js",
+  "https://unpkg.com/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"];
+
+let sb = null, user = null, data = null, tab = "overview";
+let q = "", statusFilter = "all", platformFilter = "all",
+    rangeFilter = "all", reasonFilter = "all", sortDir = "new";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g,
+  c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtDate = t => t ? new Date(t).toLocaleString([], {
+  month:"short", day:"numeric", year:"numeric",
+  hour:"numeric", minute:"2-digit"}) : "—";
+const money = v => v == null ? "—" : "$" + Number(v).toFixed(
+  Number(v) % 1 ? 2 : 0);
+const statusLabel = s => ({open:"Open", accepted:"In progress",
+  resolved:"Completed", cancelled:"Cancelled", expired:"Expired"}[s] || s);
+function duration(a, b) {
+  if (!a || !b) return null;
+  let m = Math.round((new Date(b) - new Date(a)) / 60000);
+  if (m < 0) return null;
+  if (m < 60) return m + " min";
+  const h = Math.floor(m / 60); m %= 60;
+  return h + "h" + (m ? " " + m + "m" : "");
+}
+function inRange(t) {
+  if (rangeFilter === "all" || !t) return true;
+  const d = new Date(t), now = new Date();
+  if (rangeFilter === "today")
+    return d.toDateString() === now.toDateString();
+  return now - d <= 7 * 864e5;
+}
+function matches(text) {
+  return !q || String(text || "").toLowerCase().includes(q.toLowerCase());
+}
+function sorted(arr, key) {
+  return [...arr].sort((a, b) => sortDir === "new"
+    ? new Date(b[key]) - new Date(a[key])
+    : new Date(a[key]) - new Date(b[key]));
+}
+
+function loadSupabase() {
+  return new Promise((resolve, reject) => {
+    let i = 0;
+    const tryNext = () => {
+      if (window.supabase?.createClient) return resolve();
+      if (i >= SUPABASE_CDNS.length) return reject(new Error("load failed"));
+      const s = document.createElement("script");
+      s.src = SUPABASE_CDNS[i++];
+      s.onload = () => window.supabase?.createClient ? resolve() : tryNext();
+      s.onerror = tryNext;
+      document.head.appendChild(s);
+    };
+    tryNext();
+  });
+}
+
+async function boot() {
+  $("verLabel").textContent = VERSION;
+  try {
+    await loadSupabase();
+    sb = window.supabase.createClient(SB_URL, SB_KEY,
+      {auth: {storageKey: "rdm-admin-auth"}});
+  } catch (e) {
+    $("loginView").classList.remove("hidden");
+    $("loginErr").textContent = "Could not load sign-in. Check connection and refresh.";
+    return;
+  }
+  const {data: {session}} = await sb.auth.getSession();
+  if (session?.user) { user = session.user; showApp(); loadData(); }
+  else $("loginView").classList.remove("hidden");
+}
+
+function showApp() {
+  $("loginView").classList.add("hidden");
+  $("appView").classList.remove("hidden");
+  $("whoLabel").textContent = user?.email || "";
+}
+
+$("loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("loginBtn").disabled = true;
+  $("loginErr").textContent = "";
+  const {data: d, error} = await sb.auth.signInWithPassword({
+    email: $("email").value.trim(), password: $("password").value});
+  $("loginBtn").disabled = false;
+  if (error) { $("loginErr").textContent = error.message; return; }
+  user = d.user; showApp(); loadData();
+});
+
+$("logoutBtn").addEventListener("click", async () => {
+  await sb.auth.signOut();
+  user = null; data = null;
+  $("appView").classList.add("hidden");
+  $("loginView").classList.remove("hidden");
+});
+$("refreshBtn").addEventListener("click", loadData);
+$("tabs").addEventListener("click", e => {
+  const b = e.target.closest("button[data-tab]");
+  if (!b) return;
+  tab = b.dataset.tab;
+  document.querySelectorAll("#tabs button").forEach(x =>
+    x.classList.toggle("on", x === b));
+  render();
+});
+
+async function loadData() {
+  $("main").innerHTML = '<div class="loading">Loading records…</div>';
+  const {data: d, error} = await sb.rpc("admin_dashboard");
+  if (error) {
+    const msg = /not an admin/i.test(error.message)
+      ? "Not an admin. This account cannot see RoadMate records."
+      : /admin_dashboard|function/i.test(error.message)
+        ? "Admin lock is not switched on yet in Supabase (supabase-admin.sql still needs to run). No data can load until then."
+        : "Could not load records: " + error.message;
+    $("main").innerHTML = '<div class="empty">' + esc(msg) + "</div>";
+    data = null;
+    return;
+  }
+  data = d;
+  render();
+}
+
+/* ---------- shared bits ---------- */
+function toolbarHTML(extra) {
+  return `<div class="toolbar">
+    <input type="search" id="q" placeholder="Search name or email" value="${esc(q)}">
+    <select id="rangeSel">
+      <option value="all"${rangeFilter==="all"?" selected":""}>All time</option>
+      <option value="today"${rangeFilter==="today"?" selected":""}>Today</option>
+      <option value="week"${rangeFilter==="week"?" selected":""}>This week</option>
+    </select>
+    <select id="sortSel">
+      <option value="new"${sortDir==="new"?" selected":""}>Newest first</option>
+      <option value="old"${sortDir==="old"?" selected":""}>Oldest first</option>
+    </select>${extra || ""}</div>`;
+}
+function wireToolbar() {
+  const qi = $("q");
+  if (qi) qi.addEventListener("input", () => {
+    q = qi.value; const pos = qi.selectionStart; render();
+    const n = $("q"); if (n) { n.focus(); n.setSelectionRange(pos, pos); }
+  });
+  const r = $("rangeSel");
+  if (r) r.addEventListener("change", () => { rangeFilter = r.value; render(); });
+  const s = $("sortSel");
+  if (s) s.addEventListener("change", () => { sortDir = s.value; render(); });
+}
+function downloadCSV(name, rows) {
+  const csv = rows.map(r => r.map(v =>
+    '"' + String(v ?? "").replace(/"/g, '""') + '"').join(",")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"}));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function openSheet(html) {
+  $("sheet").innerHTML =
+    '<button class="btn close" onclick="closeSheet()">Close</button>' + html;
+  $("sheetWrap").classList.remove("hidden");
+}
+function closeSheet() { $("sheetWrap").classList.add("hidden"); }
+$("sheetWrap").addEventListener("click", e => {
+  if (e.target === $("sheetWrap")) closeSheet();
+});
+
+/* ---------- overview ---------- */
+function renderOverview() {
+  const D = data.drivers, R = data.requests;
+  const today = t => t && new Date(t).toDateString() === new Date().toDateString();
+  const week = t => t && Date.now() - new Date(t) <= 7 * 864e5;
+  const by = s => R.filter(r => r.status === s).length;
+  const done = R.filter(r => r.status === "resolved");
+  const doneTotal = done.reduce((a, r) => a + Number(r.offer_amount || 0), 0);
+  const stars = R.flatMap(r => [r.stars_from_requester, r.stars_from_helper])
+    .filter(v => v != null);
+  const stat = (v, label, go) =>
+    `<button class="stat" onclick="goTab('${go}')"><b>${esc(v)}</b><span>${esc(label)}</span></button>`;
+  $("main").innerHTML = `
+    <h2 class="sec">Drivers</h2><div class="grid">
+      ${stat(D.length, "Total signups", "drivers")}
+      ${stat(D.filter(d => today(d.created_at)).length, "Signed up today", "drivers")}
+      ${stat(D.filter(d => week(d.created_at)).length, "Signed up this week", "drivers")}
+      ${stat(D.filter(d => d.live_now).length, "Live now", "drivers")}
+      ${stat(D.filter(d => d.alert_now).length, "On alert shift", "drivers")}
+    </div>
+    <h2 class="sec">Help requests</h2><div class="grid">
+      ${stat(R.length, "Total requests", "requests")}
+      ${stat(by("open"), "Open now", "requests")}
+      ${stat(by("accepted"), "In progress", "requests")}
+      ${stat(by("resolved"), "Completed", "requests")}
+      ${stat(by("cancelled"), "Cancelled", "cancellations")}
+      ${stat(by("expired"), "Expired", "requests")}
+    </div>
+    <h2 class="sec">Money & trust</h2><div class="grid">
+      ${stat(money(doneTotal), "Completed offer value", "requests")}
+      ${stat(done.length ? money(doneTotal / done.length) : "—", "Average completed offer", "requests")}
+      ${stat(stars.length ? (stars.reduce((a,b)=>a+b,0)/stars.length).toFixed(1) + " ★" : "—",
+             "Average rating (" + stars.length + ")", "requests")}
+      ${stat(data.reports.length, "Reports", "reports")}
+      ${stat(data.blocks.length, "Blocks", "reports")}
+    </div>
+    <p class="mini" style="margin-top:18px">Updated ${esc(fmtDate(data.generated_at))}. Read-only panel — records cannot be changed here.</p>`;
+}
+function goTab(t) {
+  tab = t;
+  document.querySelectorAll("#tabs button").forEach(x =>
+    x.classList.toggle("on", x.dataset.tab === t));
+  render();
+}
+
+/* ---------- drivers ---------- */
+function driverCard(d) {
+  const veh = [d.vehicle_colour, d.vehicle_make, d.vehicle_plate]
+    .filter(Boolean).join(" · ") || d.vehicle_legacy || "";
+  return `<button class="card" onclick="driverDetail('${d.id}')">
+    <div class="row1"><span class="name">${esc(d.name || "—")}</span>
+      ${d.live_now ? '<span class="pill live">Live</span>' : ""}
+      ${d.alert_now ? '<span class="pill alert">Alert shift</span>' : ""}
+      ${d.verified ? '<span class="pill resolved">Verified</span>' : ""}</div>
+    <div class="email">${esc(d.email || "")}</div>
+    <div class="meta">
+      <b>${esc(d.platform || "")}</b> · joined ${esc(fmtDate(d.created_at))}
+      · rating <b>${d.rating ?? "—"} ★</b> · helps given <b>${d.helps_given ?? 0}</b><br>
+      Requested <b>${d.requested_count}</b> · completed as helper <b>${d.completed_as_helper}</b>
+      · cancellations by them <b>${d.cancellations_by}</b>
+      ${veh ? "<br>Vehicle: <b>" + esc(veh) + "</b>" : ""}
+      ${d.help_offered?.length ? "<br>Can help: " + esc(d.help_offered.join(", ")) : ""}
+    </div></button>`;
+}
+function renderDrivers() {
+  const platforms = ["all", ...new Set(data.drivers.map(d => d.platform).filter(Boolean))];
+  let list = data.drivers.filter(d =>
+    inRange(d.created_at) &&
+    (platformFilter === "all" || d.platform === platformFilter) &&
+    (matches(d.name) || matches(d.email)));
+  list = sorted(list, "created_at");
+  $("main").innerHTML = toolbarHTML(
+    `<select id="platSel">${platforms.map(p =>
+      `<option value="${esc(p)}"${platformFilter===p?" selected":""}>${p==="all"?"All platforms":esc(p)}</option>`).join("")}</select>
+     <button class="btn" id="csvDrivers">CSV</button>`)
+    + `<div class="countline">${list.length} driver${list.length===1?"":"s"}</div>`
+    + (list.length ? list.map(driverCard).join("")
+                   : '<div class="empty">No drivers match.</div>');
+  wireToolbar();
+  $("platSel").addEventListener("change", e => { platformFilter = e.target.value; render(); });
+  $("csvDrivers").addEventListener("click", () => downloadCSV("roadmate-drivers.csv", [
+    ["Name","Email","Platform","Joined","Vehicle make","Colour","Plate","Rating","Helps given","Requested","Completed as helper","Cancellations","Verified","Terms accepted"],
+    ...list.map(d => [d.name, d.email, d.platform, d.created_at, d.vehicle_make,
+      d.vehicle_colour, d.vehicle_plate, d.rating, d.helps_given, d.requested_count,
+      d.completed_as_helper, d.cancellations_by, d.verified, d.terms_accepted_at])]));
+}
+function driverDetail(id) {
+  const d = data.drivers.find(x => x.id === id);
+  if (!d) return;
+  const made = data.requests.filter(r => r.requester_id === id);
+  const gave = data.requests.filter(r => r.helper_id === id);
+  const reps = data.reports.filter(r => r.reported_id === id || r.reporter_id === id);
+  const reqLine = r => `<div class="kv">• <b>${esc(r.help_type)}</b> ${money(r.offer_amount)}
+    — ${esc(statusLabel(r.status))}, ${esc(fmtDate(r.created_at))}
+    ${r.requester_id === id
+      ? (r.helper_name ? " · helped by <b>" + esc(r.helper_name) + "</b>" : "")
+      : " · for <b>" + esc(r.requester_name || "") + "</b>"}</div>`;
+  openSheet(`<h3>${esc(d.name || "—")}</h3>
+    <div class="email mini">${esc(d.email || "")}</div>
+    <div class="kv" style="margin-top:10px">
+      Platform <b>${esc(d.platform || "—")}</b> · joined <b>${esc(fmtDate(d.created_at))}</b><br>
+      Rating <b>${d.rating ?? "—"} ★</b> (${d.ratings_received} received) ·
+      helps given <b>${d.helps_given ?? 0}</b><br>
+      Vehicle <b>${esc([d.vehicle_colour, d.vehicle_make, d.vehicle_plate].filter(Boolean).join(" · ") || d.vehicle_legacy || "—")}</b><br>
+      Can help <b>${esc((d.help_offered || []).join(", ") || "—")}</b><br>
+      Verified <b>${d.verified ? "yes" : "no"}</b> · Terms accepted <b>${esc(fmtDate(d.terms_accepted_at))}</b><br>
+      Last sign-in <b>${esc(fmtDate(d.last_sign_in_at))}</b> ·
+      ${d.live_now ? "<b>Live now</b>" : "not live"}${d.alert_now ? " · <b>on alert shift</b>" : ""}
+    </div>
+    <h2 class="sec">Requested help (${made.length})</h2>
+    ${made.length ? made.map(reqLine).join("") : '<div class="mini">None yet.</div>'}
+    <h2 class="sec">Helped others (${gave.length})</h2>
+    ${gave.length ? gave.map(reqLine).join("") : '<div class="mini">None yet.</div>'}
+    <h2 class="sec">Reports (${reps.length})</h2>
+    ${reps.length ? reps.map(r => `<div class="kv">• <b>${esc(r.reason)}</b> —
+      ${r.reported_id === id ? "reported by " + esc(r.reporter_name || "")
+                             : "they reported " + esc(r.reported_name || "")},
+      ${esc(fmtDate(r.created_at))}${r.note ? " — " + esc(r.note) : ""}</div>`).join("")
+      : '<div class="mini">None.</div>'}`);
+}
+
+/* ---------- requests ---------- */
+function requestCard(r) {
+  const dur = duration(r.accepted_at, r.closed_at);
+  return `<button class="card" onclick="requestDetail('${r.id}')">
+    <div class="row1"><span class="name">${esc(r.help_type)}</span>
+      <span class="pill ${esc(r.status)}">${esc(statusLabel(r.status))}</span>
+      <span class="offer">${money(r.offer_amount)}</span></div>
+    <div class="meta">
+      <b>${esc(r.requester_name || "—")}</b> requested
+      ${r.helper_name ? " · helped by <b>" + esc(r.helper_name) + "</b>" : " · no helper yet"}<br>
+      ${esc(fmtDate(r.created_at))}${dur ? " · took <b>" + dur + "</b>" : ""}
+      · ${r.message_count} chat message${r.message_count === 1 ? "" : "s"}
+      ${r.cancel_reason ? "<br>Cancelled by <b>" + esc(r.cancelled_by_name || r.cancelled_by_role || "") +
+        "</b>: " + esc(r.cancel_reason) : ""}
+      ${r.note ? "<br>Note: " + esc(r.note) : ""}
+    </div></button>`;
+}
+function renderRequests() {
+  const filters = [["all","All"],["open","Open"],["accepted","In progress"],
+    ["resolved","Completed"],["cancelled","Cancelled"],["expired","Expired"]];
+  let list = data.requests.filter(r =>
+    inRange(r.created_at) &&
+    (statusFilter === "all" || r.status === statusFilter) &&
+    (matches(r.requester_name) || matches(r.requester_email) ||
+     matches(r.helper_name) || matches(r.helper_email) || matches(r.help_type)));
+  list = sorted(list, "created_at");
+  $("main").innerHTML = toolbarHTML('<button class="btn" id="csvReq">CSV</button>')
+    + `<div class="chips">${filters.map(([v, l]) =>
+        `<button class="chip${statusFilter===v?" on":""}" data-sf="${v}">${l}</button>`).join("")}</div>`
+    + `<div class="countline">${list.length} request${list.length===1?"":"s"}</div>`
+    + (list.length ? list.map(requestCard).join("")
+                   : '<div class="empty">No requests match.</div>');
+  wireToolbar();
+  document.querySelectorAll("[data-sf]").forEach(b =>
+    b.addEventListener("click", () => { statusFilter = b.dataset.sf; render(); }));
+  $("csvReq").addEventListener("click", () => downloadCSV("roadmate-requests.csv", [
+    ["Created","Help type","Offer","Status","Requester","Requester email","Helper","Helper email","Accepted","Closed","Cancelled by","Cancel role","Cancel reason","Messages","Stars from requester","Stars from helper"],
+    ...list.map(r => [r.created_at, r.help_type, r.offer_amount, statusLabel(r.status),
+      r.requester_name, r.requester_email, r.helper_name, r.helper_email,
+      r.accepted_at, r.closed_at, r.cancelled_by_name, r.cancelled_by_role,
+      r.cancel_reason, r.message_count, r.stars_from_requester, r.stars_from_helper])]));
+}
+function requestDetail(id) {
+  const r = data.requests.find(x => x.id === id);
+  if (!r) return;
+  const ev = [];
+  ev.push([r.created_at, `<b>${esc(r.requester_name || "")}</b> requested ${esc(r.help_type)} — offer <b>${money(r.offer_amount)}</b>`]);
+  (r.helper_cancellations || []).forEach(c =>
+    ev.push([c.created_at, `<b>${esc(c.name || "")}</b> (helper) cancelled${c.reason ? ": " + esc(c.reason) : ""} — request reopened`]));
+  if (r.accepted_at) ev.push([r.accepted_at,
+    `<b>${esc(r.helper_name || "Helper")}</b> accepted`]);
+  if (r.reopened_at && !(r.helper_cancellations || []).length)
+    ev.push([r.reopened_at, "Request reopened" +
+      (r.cancel_reason ? " — " + esc(r.cancel_reason) : "")]);
+  if (r.closed_at) ev.push([r.closed_at,
+    r.status === "resolved" ? "<b>Completed</b>"
+    : r.status === "cancelled"
+      ? `<b>Cancelled</b> by ${esc(r.cancelled_by_name || r.cancelled_by_role || "")}${r.cancel_reason ? ": " + esc(r.cancel_reason) : ""}`
+      : "<b>" + esc(statusLabel(r.status)) + "</b>"]);
+  ev.sort((a, b) => new Date(a[0]) - new Date(b[0]));
+  openSheet(`<h3>${esc(r.help_type)} · ${money(r.offer_amount)}</h3>
+    <span class="pill ${esc(r.status)}">${esc(statusLabel(r.status))}</span>
+    <div class="kv" style="margin-top:10px">
+      Requester <b>${esc(r.requester_name || "—")}</b> (${esc(r.requester_email || "")})<br>
+      Helper <b>${esc(r.helper_name || "—")}</b>${r.helper_email ? " (" + esc(r.helper_email) + ")" : ""}<br>
+      ${r.note ? "Note <b>" + esc(r.note) + "</b><br>" : ""}
+      Chat messages <b>${r.message_count}</b> (text not shown in admin)<br>
+      Ratings: requester gave <b>${r.stars_from_requester ?? "—"} ★</b> ·
+      helper gave <b>${r.stars_from_helper ?? "—"} ★</b>
+    </div>
+    <h2 class="sec">Timeline</h2>
+    <div class="timeline">${ev.map(([t, h]) =>
+      `<div>${h}<br><span class="mini">${esc(fmtDate(t))}</span></div>`).join("")}</div>`);
+}
+
+/* ---------- cancellations ---------- */
+function cancellationRows() {
+  const rows = [];
+  data.requests.forEach(r => {
+    (r.helper_cancellations || []).forEach(c => rows.push({
+      when: c.created_at, who: c.name, email: c.email, role: "helper",
+      reason: c.reason || r.cancel_reason, request: r,
+      outcome: r.status === "resolved" ? "Reopened, later completed"
+        : r.status === "open" ? "Reopened, still open"
+        : r.status === "accepted" ? "Reopened, new helper accepted"
+        : "Reopened, ended " + statusLabel(r.status).toLowerCase()}));
+    if (r.status === "cancelled" && r.cancelled_by) rows.push({
+      when: r.closed_at, who: r.cancelled_by_name, email: r.cancelled_by_email,
+      role: r.cancelled_by_role, reason: r.cancel_reason, request: r,
+      outcome: "Request ended cancelled"});
+  });
+  return rows;
+}
+function renderCancellations() {
+  let rows = cancellationRows().filter(x =>
+    inRange(x.when) &&
+    (reasonFilter === "all" || (x.reason || "").startsWith(reasonFilter)) &&
+    (matches(x.who) || matches(x.email) || matches(x.reason)));
+  rows = sorted(rows, "when");
+  const reasons = ["all", ...new Set(cancellationRows()
+    .map(x => (x.reason || "").split(" — ")[0]).filter(Boolean))];
+  const freq = {};
+  cancellationRows().forEach(x => {
+    const k = x.who || x.email || "?";
+    freq[k] = (freq[k] || 0) + 1;
+  });
+  const top = Object.entries(freq).filter(([, n]) => n > 1)
+    .sort((a, b) => b[1] - a[1]);
+  $("main").innerHTML = toolbarHTML(
+    `<select id="reasonSel">${reasons.map(r =>
+      `<option value="${esc(r)}"${reasonFilter===r?" selected":""}>${r==="all"?"All reasons":esc(r)}</option>`).join("")}</select>`)
+    + (top.length ? `<div class="countline">Cancels most: ${
+        top.map(([n, c]) => esc(n) + " (" + c + ")").join(" · ")}</div>` : "")
+    + `<div class="countline">${rows.length} cancellation${rows.length===1?"":"s"}</div>`
+    + (rows.length ? rows.map(x => `
+      <button class="card" onclick="requestDetail('${x.request.id}')">
+        <div class="row1"><span class="name">${esc(x.who || "—")}</span>
+          <span class="pill cancelled">${esc(x.role || "")} cancelled</span>
+          <span class="offer">${money(x.request.offer_amount)}</span></div>
+        <div class="email">${esc(x.email || "")}</div>
+        <div class="meta"><b>${esc(x.request.help_type)}</b> requested by
+          <b>${esc(x.request.requester_name || "")}</b><br>
+          Reason: <b>${esc(x.reason || "—")}</b><br>
+          ${esc(fmtDate(x.when))} · ${esc(x.outcome)}</div>
+      </button>`).join("")
+      : '<div class="empty">No cancellations match.</div>');
+  wireToolbar();
+  $("reasonSel").addEventListener("change", e => { reasonFilter = e.target.value; render(); });
+}
+
+/* ---------- reports ---------- */
+function renderReports() {
+  const reps = sorted(data.reports.filter(r =>
+    inRange(r.created_at) &&
+    (matches(r.reporter_name) || matches(r.reported_name) ||
+     matches(r.reason) || matches(r.note))), "created_at");
+  const blocks = sorted(data.blocks.filter(b =>
+    matches(b.blocker_name) || matches(b.blocked_name)), "created_at");
+  $("main").innerHTML = toolbarHTML()
+    + `<h2 class="sec">Reports (${reps.length})</h2>`
+    + (reps.length ? reps.map(r => `
+      <div class="card"><div class="row1"><span class="name">${esc(r.reason)}</span></div>
+        <div class="meta"><b>${esc(r.reporter_name || "")}</b> reported
+          <b>${esc(r.reported_name || "")}</b><br>
+          ${esc(fmtDate(r.created_at))}${r.note ? "<br>" + esc(r.note) : ""}
+          ${r.request_id ? `<br><button class="btn" style="margin-top:8px"
+            onclick="requestDetail('${r.request_id}')">View request</button>` : ""}
+        </div></div>`).join("")
+      : '<div class="empty">No reports.</div>')
+    + `<h2 class="sec">Blocks (${blocks.length})</h2>`
+    + (blocks.length ? blocks.map(b => `
+      <div class="card"><div class="meta"><b>${esc(b.blocker_name || "")}</b>
+        blocked <b>${esc(b.blocked_name || "")}</b><br>${esc(fmtDate(b.created_at))}</div></div>`).join("")
+      : '<div class="empty">No blocks.</div>');
+  wireToolbar();
+}
+
+function render() {
+  if (!data) return;
+  ({overview: renderOverview, drivers: renderDrivers, requests: renderRequests,
+    cancellations: renderCancellations, reports: renderReports}[tab] || renderOverview)();
+}
+boot();
+</script>
+</body>
+</html>
