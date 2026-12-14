@@ -22,6 +22,7 @@ const IC = {
   chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>',
   moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
   out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20 12a7.5 7.5 0 0 1-11 6.6L4 20l1.4-4.6A7.5 7.5 0 1 1 20 12z"/></svg>',
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
 };
 function paintIcons(root = document) { $$("[data-ic]", root).forEach((el) => { if (!el.innerHTML) el.innerHTML = IC[el.dataset.ic] || ""; }); }
@@ -132,7 +133,7 @@ $("#btn-theme").onclick = () => {
 };
 
 /* ---------- routing ---------- */
-const SECTIONS = ["live", "requests", "people", "safety", "numbers"];
+const SECTIONS = ["live", "requests", "people", "safety", "support", "numbers"];
 let current = null;
 function route() {
   if (!me || !me.admin) return;
@@ -155,10 +156,16 @@ function show(sec) {
   else if (sec === "people") loadPeople();
   else if (sec === "safety") loadSafety();
   else if (sec === "numbers") loadNumbers();
+  else if (sec === "support") loadSupport();
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && current === "live") loadLive(); });
 
 async function refreshBadges() {
+  try {
+    const su = await rpc("admin_support", { p_status: "open" });
+    const n = (su || []).length;
+    ["#b-support", "#b-support-m"].forEach((id) => { const b = $(id); b.textContent = n; b.classList.toggle("hidden", !n); });
+  } catch (e) {}
   try {
     const s = await rpc("admin_safety");
     const n = (s.reports || []).filter((r) => !r.reviewed).length + (s.accounts || []).filter((a) => a.status === "paused").length;
@@ -456,6 +463,34 @@ async function loadSafety() {
   } catch (e) { $("#sf-reports").innerHTML = empty("Couldn't load: " + errMsg(e)); }
 }
 $("#sf-refresh").onclick = loadSafety;
+
+/* ========== SUPPORT ========== */
+const TOPIC = { account: "Account", job: "A job", payment: "Payment", safety: "Safety", app: "The app", other: "Something else" };
+const SU_ST = { open: ["Waiting for you", "p-open"], answered: ["Replied", "p-resolved"], closed: ["Closed", "p-cancelled"] };
+segment("#su-filter", () => loadSupport());
+async function loadSupport() {
+  const box = $("#su-list");
+  box.innerHTML = empty("Loading…");
+  try {
+    const rows = await rpc("admin_support", { p_status: $("#su-filter .on").dataset.v || null });
+    box.innerHTML = rows.length ? rows.map((tk) => `<div class="item su" data-ticket="${esc(tk.id)}"><div class="body">
+      <div class="top"><b>${esc(TOPIC[tk.topic] || tk.topic)}</b><span class="pill ${SU_ST[tk.status][1]}">${SU_ST[tk.status][0]}</span><span class="faint small">${esc(ago(tk.updated_at))}</span></div>
+      <div class="meta"><a href="#person/${esc(tk.user_id)}">${esc(tk.name || "No name")}</a> · ${esc(tk.email || "")}${tk.request_id ? ` · <a href="#request/${esc(tk.request_id)}">their job</a>` : ""}</div>
+      <div class="su-thread">${tk.messages.map((m) => `<div class="su-msg${m.from_admin ? " us" : ""}"><span>${m.from_admin ? "RoadMate" : esc(tk.name || "Them")} · ${esc(dt(m.at))}</span><p>${esc(m.body)}</p></div>`).join("")}</div>
+      ${tk.status !== "closed" ? `<textarea class="input" rows="3" maxlength="4000" placeholder="Write a reply. They'll see it in Help." data-su-in="${esc(tk.id)}"></textarea>
+      <div class="acts"><button class="btn slim" data-su="reply" data-id="${esc(tk.id)}">Send reply</button><button class="btn ghost slim" data-su="replyclose" data-id="${esc(tk.id)}">Send and close</button><button class="btn ghost slim" data-su="close" data-id="${esc(tk.id)}">Close without reply</button></div>`
+      : `<div class="acts"><span class="faint small">Closed. If they write again it reopens.</span></div>`}
+    </div></div>`).join("") : empty($("#su-filter .on").dataset.v === "open" ? "Nothing waiting. Nice." : "No messages here.");
+    $$("#su-list [data-su]").forEach((b) => (b.onclick = async () => {
+      const id = b.dataset.id, kind = b.dataset.su, body = ($(`[data-su-in="${id}"]`) || {}).value || "";
+      if (kind !== "close" && body.trim().length < 2) { toast("Write a reply first.", true); return; }
+      b.disabled = true;
+      try { await rpc("admin_support_reply", { p_ticket: id, p_body: kind === "close" ? "" : body.trim(), p_close: kind !== "reply" });
+        toast(kind === "close" ? "Closed." : "Reply sent."); loadSupport(); refreshBadges(); }
+      catch (e) { toast(errMsg(e), true); b.disabled = false; }
+    }));
+  } catch (e) { box.innerHTML = empty("Couldn't load: " + errMsg(e)); }
+}
 
 /* ========== NUMBERS ========== */
 let nmDays = 30, nmData = null;

@@ -255,3 +255,11 @@ button.item:hover,.item.click:hover{background:var(--card-2)}
 .req-photo{display:block;position:relative;margin-top:12px;border-radius:12px;overflow:hidden}
 .req-photo img{display:block;width:100%;max-height:260px;object-fit:cover}
 .req-photo span{position:absolute;left:8px;bottom:8px;font-size:12px;font-weight:600;background:rgba(0,0,0,.6);color:#fff;padding:3px 9px;border-radius:8px}
+
+.item.su .body{display:flex;flex-direction:column;gap:8px}
+.su-thread{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.su-msg{padding:9px 12px;border-radius:12px;background:var(--card-2);font-size:13.5px;max-width:92%}
+.su-msg.us{background:var(--amber-soft);align-self:flex-end}
+.su-msg span{display:block;font-size:11.5px;color:var(--text-3);margin-bottom:2px}
+.su-msg p{white-space:pre-wrap}
+.item.su textarea{margin-top:4px}
