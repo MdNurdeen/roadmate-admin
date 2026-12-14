@@ -476,7 +476,7 @@ async function loadSupport() {
     box.innerHTML = rows.length ? rows.map((tk) => `<div class="item su" data-ticket="${esc(tk.id)}"><div class="body">
       <div class="top"><b>${esc(TOPIC[tk.topic] || tk.topic)}</b><span class="pill ${SU_ST[tk.status][1]}">${SU_ST[tk.status][0]}</span><span class="faint small">${esc(ago(tk.updated_at))}</span></div>
       <div class="meta"><a href="#person/${esc(tk.user_id)}">${esc(tk.name || "No name")}</a> · ${esc(tk.email || "")}${tk.request_id ? ` · <a href="#request/${esc(tk.request_id)}">their job</a>` : ""}</div>
-      <div class="su-thread">${tk.messages.map((m) => `<div class="su-msg${m.from_admin ? " us" : ""}"><span>${m.from_admin ? "RoadMate" : esc(tk.name || "Them")} · ${esc(dt(m.at))}</span><p>${esc(m.body)}</p></div>`).join("")}</div>
+      <div class="su-thread">${tk.messages.map((m) => `<div class="su-msg${m.from_admin ? " us" : ""}"><span>${m.from_admin ? "RoadMate" : esc(tk.name || "Them")} · ${esc(dt(m.at))}</span><p>${esc(m.body)}</p>${m.job ? `<a class="su-job" href="#request/${esc(m.job.id)}">Job: ${esc(m.job.type)}, ${esc(day(m.job.at))}</a>` : ""}</div>`).join("")}</div>
       ${tk.status !== "closed" ? `<textarea class="input" rows="3" maxlength="4000" placeholder="Write a reply. They'll see it in Help." data-su-in="${esc(tk.id)}"></textarea>
       <div class="acts"><button class="btn slim" data-su="reply" data-id="${esc(tk.id)}">Send reply</button><button class="btn ghost slim" data-su="replyclose" data-id="${esc(tk.id)}">Send and close</button><button class="btn ghost slim" data-su="close" data-id="${esc(tk.id)}">Close without reply</button></div>`
       : `<div class="acts"><span class="faint small">Closed. If they write again it reopens.</span></div>`}

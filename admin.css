@@ -263,3 +263,4 @@ button.item:hover,.item.click:hover{background:var(--card-2)}
 .su-msg span{display:block;font-size:11.5px;color:var(--text-3);margin-bottom:2px}
 .su-msg p{white-space:pre-wrap}
 .item.su textarea{margin-top:4px}
+.su-job{display:inline-block;margin-top:5px;font-size:12px;font-weight:600}
