@@ -331,6 +331,7 @@ async function openRequest(id) {
     <div class="card"><div class="top" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${pillReq(r.status)}<b style="font-size:20px">${money(r.offer)}</b>
       ${r.lat ? `<a class="link-btn" style="margin-left:auto" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${r.lat},${r.lng}">Open location in Maps</a>` : ""}</div>
       ${r.note ? `<p class="muted small" style="margin-top:10px">“${esc(r.note)}”</p>` : ""}
+      <div id="dr-photo"></div>
       <div class="tiny faint" style="margin-top:10px">${plural(d.messages || 0, "chat message")} (text stays private) · ${d.trip_shares ? "trip shared with a contact" : "trip not shared"}</div></div>
     <div class="list" style="margin-bottom:12px">${person(q, "asked for help")}${person(h, "helper")}</div>
     <div class="card"><h3>What happened</h3><ul class="timeline">${ev.map((x) => `<li class="${x.cls}">${x.text}<small>${esc(dt(x.at))}${x.sub ? " · " + esc(x.sub) : ""}</small></li>`).join("")}</ul></div>
@@ -338,6 +339,9 @@ async function openRequest(id) {
     ${open ? `<div class="card"><h3>Admin actions</h3><p class="muted small" style="margin-bottom:12px">Use these only for stuck jobs. Both people see the job close.</p><div class="actions">
       ${r.helper_id !== null && h ? `<button class="btn good slim" data-act="resolve">Mark as done</button>` : ""}
       <button class="btn danger slim" data-act="cancel">Cancel the job</button></div></div>` : ""}`);
+  rpc("get_request_photo", { p_request: r.id }).then((ph) => {
+    if (ph && /^data:image\//.test(ph) && $("#dr-photo")) $("#dr-photo").innerHTML = `<a href="${esc(ph)}" target="_blank" rel="noopener" class="req-photo"><img src="${esc(ph)}" alt="Photo from ${esc(q.name)}"><span>Photo from ${esc(q.name)}</span></a>`;
+  }).catch(() => {});
   $$("#dr-body [data-act]").forEach((b) => (b.onclick = async () => {
     const resolve = b.dataset.act === "resolve";
     const ok = await confirmBox({ title: resolve ? "Mark this job as done?" : "Cancel this job?", yes: resolve ? "Mark as done" : "Cancel job", danger: !resolve,
