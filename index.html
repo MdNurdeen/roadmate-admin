@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous">
-<link rel="stylesheet" href="admin.css?v=2.3">
+<link rel="stylesheet" href="admin.css?v=2.4">
 <script>try{if(localStorage.getItem("rma-theme")==="light")document.documentElement.classList.add("light")}catch(e){}</script>
 </head>
 <body>
@@ -53,6 +53,7 @@
     <a class="nav" href="#requests" data-sec="requests"><i data-ic="list"></i><span>Requests</span></a>
     <a class="nav" href="#people" data-sec="people"><i data-ic="users"></i><span>People</span></a>
     <a class="nav" href="#safety" data-sec="safety"><i data-ic="shield"></i><span>Safety</span><em class="badge red hidden" id="b-safety"></em></a>
+    <a class="nav" href="#mates" data-sec="mates"><i data-ic="idcard"></i><span>Mates</span><em class="badge hidden" id="b-mates"></em></a>
     <a class="nav" href="#support" data-sec="support"><i data-ic="chat"></i><span>Support</span><em class="badge hidden" id="b-support"></em></a>
     <a class="nav" href="#numbers" data-sec="numbers"><i data-ic="chart"></i><span>Numbers</span></a>
     <div class="side-foot">
@@ -141,6 +142,15 @@
     </section>
 
     <!-- SUPPORT -->
+    <!-- MATES: ID checks -->
+    <section class="sec hidden" id="s-mates">
+      <div class="page">
+        <div class="sec-head"><div><h2>Mate applications</h2><p class="tiny faint">Check the licence, selfie and insurance, then approve or say what to fix. The photos are deleted as soon as you decide.</p></div>
+          <div class="seg" id="mt-filter"><button data-v="pending" class="on">Waiting</button><button data-v="all">All</button></div></div>
+        <div class="list" id="mt-list"></div>
+      </div>
+    </section>
+
     <section class="sec hidden" id="s-support">
       <div class="page">
         <div class="sec-head"><div><h2>Support</h2><p class="tiny faint">Messages people sent from Help in the app. Your reply shows in their Help screen.</p></div>
@@ -177,6 +187,7 @@
     <a href="#requests" data-sec="requests"><i data-ic="list"></i><span>Requests</span></a>
     <a href="#people" data-sec="people"><i data-ic="users"></i><span>People</span></a>
     <a href="#safety" data-sec="safety"><i data-ic="shield"></i><span>Safety</span><em class="badge red hidden" id="b-safety-m"></em></a>
+    <a href="#mates" data-sec="mates"><i data-ic="idcard"></i><span>Mates</span><em class="badge hidden" id="b-mates-m"></em></a>
     <a href="#support" data-sec="support"><i data-ic="chat"></i><span>Support</span><em class="badge hidden" id="b-support-m"></em></a>
     <a href="#numbers" data-sec="numbers"><i data-ic="chart"></i><span>Numbers</span></a>
   </nav>
@@ -204,6 +215,6 @@
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous" defer></script>
-<script src="admin.js?v=2.3" defer></script>
+<script src="admin.js?v=2.4" defer></script>
 </body>
 </html>

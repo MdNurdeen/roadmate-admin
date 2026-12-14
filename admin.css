@@ -264,3 +264,11 @@ button.item:hover,.item.click:hover{background:var(--card-2)}
 .su-msg p{white-space:pre-wrap}
 .item.su textarea{margin-top:4px}
 .su-job{display:inline-block;margin-top:5px;font-size:12px;font-weight:600}
+
+/* Mate applications */
+.mt-docs{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.mt-ph{display:flex;flex-direction:column;gap:4px;width:150px;text-decoration:none;color:var(--text-2);font-size:12px;font-weight:600}
+.mt-ph img{width:150px;height:110px;object-fit:cover;border-radius:10px;background:var(--card-2);border:1px solid var(--line)}
+.mt-ph.none span{padding:40px 8px;border-radius:10px;background:var(--red-soft);color:var(--red);text-align:center}
+.mt-view{position:fixed;inset:0;z-index:100;background:rgba(5,8,14,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}
+.mt-view img{max-width:100%;max-height:82vh;border-radius:12px}

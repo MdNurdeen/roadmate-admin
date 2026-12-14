@@ -15,6 +15,7 @@ const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
 
 /* ---------- icons ---------- */
 const IC = {
+  idcard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16c.6-1.5 1.8-2.3 3.2-2.3s2.6.8 3.2 2.3M14.5 10h4M14.5 13.5h3"/></svg>',
   pulse: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>',
   list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>',
   users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 15.3c1.6.7 2.6 2.3 3 4.7"/></svg>',
@@ -133,7 +134,7 @@ $("#btn-theme").onclick = () => {
 };
 
 /* ---------- routing ---------- */
-const SECTIONS = ["live", "requests", "people", "safety", "support", "numbers"];
+const SECTIONS = ["live", "requests", "people", "safety", "mates", "support", "numbers"];
 let current = null;
 function route() {
   if (!me || !me.admin) return;
@@ -157,10 +158,16 @@ function show(sec) {
   else if (sec === "safety") loadSafety();
   else if (sec === "numbers") loadNumbers();
   else if (sec === "support") loadSupport();
+  else if (sec === "mates") loadMates();
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && current === "live") loadLive(); });
 
 async function refreshBadges() {
+  try {
+    const ma = await rpc("admin_mate_applications", { p_all: false });
+    const n = (ma || []).length;
+    ["#b-mates", "#b-mates-m"].forEach((id) => { const b = $(id); b.textContent = n; b.classList.toggle("hidden", !n); });
+  } catch (e) {}
   try {
     const su = await rpc("admin_support", { p_status: "open" });
     const n = (su || []).length;
@@ -408,7 +415,7 @@ async function openPerson(id) {
       ${st === "active" ? `<button class="btn ghost slim" data-set="warned">Warn</button>` : ""}
       ${st !== "paused" && st !== "banned" ? `<button class="btn ghost slim" data-set="paused">Pause</button>` : ""}
       ${st !== "banned" ? `<button class="btn danger slim" data-set="banned">Ban</button>` : ""}
-      ${p.helper ? `<button class="btn ghost slim" data-verify="${p.verified ? "0" : "1"}">${p.verified ? "Remove verified badge" : "Mark as verified"}</button>` : ""}
+      ${p.helper || p.verified ? `<button class="btn ghost slim" data-verify="${p.verified ? "0" : "1"}">${p.verified ? "Remove Mate access" : "Approve as Mate"}</button>` : ""}
     </div></div>
     ${d.reports_about.length ? `<div class="card"><h3>Reports about ${esc(p.name)}</h3><div class="list">${d.reports_about.map((x) => `<div class="item"><div class="body"><div class="top"><b>${esc(x.reason)}</b>${x.reviewed ? '<span class="pill">Handled</span>' : '<span class="pill p-bad">New</span>'}</div><div class="meta">From ${esc(x.by)} · ${esc(dt(x.at))}${x.note ? " · “" + esc(x.note) + "”" : ""}</div></div></div>`).join("")}</div></div>` : ""}
     <div class="card"><h3>Ratings received</h3>${d.ratings_got.length ? `<div class="list">${d.ratings_got.slice(0, 20).map((g) => `<div class="item click" data-req="${esc(g.request_id)}"><div class="body"><div class="top"><span class="stars">${"★".repeat(g.stars)}<span class="faint">${"★".repeat(5 - g.stars)}</span></span><span class="faint small">from ${esc(g.from)} · ${esc(day(g.at))}</span></div>
@@ -431,9 +438,11 @@ async function openPerson(id) {
   }));
   $$("#dr-body [data-verify]").forEach((b) => (b.onclick = async () => {
     const on = b.dataset.verify === "1";
-    const ok = await confirmBox({ title: on ? "Mark as verified?" : "Remove the verified badge?", text: on ? "Only do this once you've checked their licence and ID." : "Their profile stops showing Verified.", yes: on ? "Mark verified" : "Remove badge" });
+    const ok = await confirmBox(on
+      ? { title: "Approve as a Mate?", text: "Only do this once you've checked their licence, selfie and insurance. They can take jobs right away.", yes: "Approve" }
+      : { title: "Remove Mate access?", text: "They can't take jobs or send counter-offers until they're approved again. They see your reason in the app.", yes: "Remove access", danger: true, note: true, notePh: "Reason they'll see" });
     if (!ok) return;
-    try { await rpc("admin_set_verified", { p_user: p.id, p_on: on }); toast("Saved."); openPerson(p.id); }
+    try { await rpc("admin_set_mate", { p_user: p.id, p_status: on ? "approved" : "rejected", p_reason: on ? null : ok.note || null }); toast("Saved."); openPerson(p.id); }
     catch (e) { toast(errMsg(e), true); }
   }));
 }
@@ -463,6 +472,52 @@ async function loadSafety() {
   } catch (e) { $("#sf-reports").innerHTML = empty("Couldn't load: " + errMsg(e)); }
 }
 $("#sf-refresh").onclick = loadSafety;
+
+/* ========== MATES: ID checks ========== */
+const MT_ST = { pending: ["Waiting for you", "p-open"], approved: ["Approved", "p-resolved"], rejected: ["Needs changes", "p-bad"], withdrawn: ["Withdrawn", "p-cancelled"] };
+const HELP_NAME = { battery: "Battery boost", tire: "Flat tire", fuel: "Out of fuel", lockout: "Locked out", tow: "Tow / stuck" };
+const GEAR_NAME = { cables: "Booster cables", jumppack: "Jump pack", jack: "Jack & tire iron", compressor: "Air compressor", fuelcan: "Fuel can", strap: "Tow strap", lockout: "Lockout kit" };
+segment("#mt-filter", () => loadMates());
+async function loadMates() {
+  const box = $("#mt-list");
+  box.innerHTML = empty("Loading…");
+  try {
+    const rows = await rpc("admin_mate_applications", { p_all: $("#mt-filter .on").dataset.v === "all" });
+    box.innerHTML = rows.length ? rows.map((a) => {
+      const v = a.vehicle || {}, types = (a.help_types || []).map((x) => HELP_NAME[x] || x), gear = (a.gear || []).map((x) => GEAR_NAME[x] || x);
+      return `<div class="item mt" data-app="${esc(a.id)}">${avatar(a.first_name || "?")}<div class="body">
+        <div class="top"><b>${esc(a.first_name || "No name")}</b><span class="pill ${MT_ST[a.status][1]}">${MT_ST[a.status][0]}</span>${a.mate_status === "legacy" ? '<span class="pill">Was already helping</span>' : ""}<span class="faint small">${esc(ago(a.submitted_at))}</span></div>
+        <div class="meta"><a href="#person/${esc(a.user_id)}">${esc(a.email || "")}</a> · joined ${esc(day(a.joined))}${a.helps_given ? " · helped " + a.helps_given + (a.rating ? " · ★ " + Number(a.rating).toFixed(1) : "") : ""}</div>
+        <div class="meta">Helps with: ${esc(types.join(", ") || "–")}${gear.length ? " · Gear: " + esc(gear.join(", ")) : ""}</div>
+        ${v.make || v.plate ? `<div class="meta">Car: ${esc([v.colour, v.make].filter(Boolean).join(" "))} ${esc(v.plate || "")}</div>` : ""}
+        ${a.status === "pending" ? `<div class="mt-docs" data-docs="${esc(a.id)}"><button class="btn ghost slim" data-mt="show" data-id="${esc(a.id)}">Show ID photos</button></div>
+          <div class="acts"><button class="btn slim" data-mt="ok" data-id="${esc(a.id)}" data-name="${esc(a.first_name || "")}">Approve</button><button class="btn ghost slim" data-mt="no" data-id="${esc(a.id)}" data-name="${esc(a.first_name || "")}">Ask for new photos</button></div>`
+        : `<div class="meta">${a.status === "rejected" && a.reason ? "Told them: “" + esc(a.reason) + "” · " : ""}Reviewed ${esc(dt(a.reviewed_at))}. Photos deleted.</div>`}
+      </div></div>`; }).join("") : empty($("#mt-filter .on").dataset.v === "all" ? "No applications yet." : "Nothing waiting. Nice.");
+    $$("#mt-list [data-mt]").forEach((b) => (b.onclick = async () => {
+      const id = b.dataset.id, kind = b.dataset.mt;
+      if (kind === "show") {
+        b.disabled = true; b.textContent = "Loading…";
+        try { const d = await rpc("admin_mate_docs", { p_application: id }); const box = $(`[data-docs="${id}"]`);
+          box.innerHTML = [["licence", "Licence"], ["selfie", "Selfie"], ["insurance", "Insurance"]].map(([k, l]) =>
+            d[k] ? `<a class="mt-ph" href="#" data-big="${k}"><img src="${esc(d[k])}" alt="${l}"><span>${l}</span></a>` : `<div class="mt-ph none"><span>${l}: missing</span></div>`).join("");
+          $$("a[data-big]", box).forEach((x) => (x.onclick = (e) => { e.preventDefault(); const w = document.createElement("div"); w.className = "mt-view";
+            w.innerHTML = `<img src="${esc(d[x.dataset.big])}" alt=""><button class="btn ghost slim">Close</button>`; w.onclick = () => w.remove(); document.body.appendChild(w); }));
+        } catch (e) { toast(errMsg(e), true); b.disabled = false; b.textContent = "Show ID photos"; }
+        return;
+      }
+      const ok = kind === "ok";
+      const r = await confirmBox(ok
+        ? { title: `Approve ${b.dataset.name || "this person"}?`, text: "They can take jobs right away and get the Verified badge. Their ID photos are deleted.", yes: "Approve" }
+        : { title: "Ask for new photos?", text: "Tell them what to fix. They see this in the app and can send new photos. Their current photos are deleted.", yes: "Send", danger: true, note: true, notePh: "For example: the licence photo is blurry, so we can't read your name." });
+      if (!r) return;
+      if (!ok && (r.note || "").length < 4) { toast("Write what they need to fix.", true); return; }
+      try { await rpc("admin_review_mate", { p_application: id, p_approve: ok, p_reason: ok ? null : r.note });
+        toast(ok ? "Approved." : "Sent."); loadMates(); refreshBadges(); }
+      catch (e) { toast(errMsg(e), true); }
+    }));
+  } catch (e) { box.innerHTML = empty("Couldn't load: " + errMsg(e)); }
+}
 
 /* ========== SUPPORT ========== */
 const TOPIC = { account: "Account", job: "A job", payment: "Payment", safety: "Safety", app: "The app", other: "Something else" };
