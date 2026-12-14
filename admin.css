@@ -272,3 +272,4 @@ button.item:hover,.item.click:hover{background:var(--card-2)}
 .mt-ph.none span{padding:40px 8px;border-radius:10px;background:var(--red-soft);color:var(--red);text-align:center}
 .mt-view{position:fixed;inset:0;z-index:100;background:rgba(5,8,14,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}
 .mt-view img{max-width:100%;max-height:82vh;border-radius:12px}
+.mt-pdf{width:150px;height:110px;border-radius:10px;background:var(--amber-soft);color:var(--amber-text);display:grid;place-items:center;font-size:20px;font-weight:700;letter-spacing:.06em;border:1px solid var(--line)}

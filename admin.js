@@ -500,7 +500,13 @@ async function loadMates() {
         b.disabled = true; b.textContent = "Loading…";
         try { const d = await rpc("admin_mate_docs", { p_application: id }); const box = $(`[data-docs="${id}"]`);
           box.innerHTML = [["licence", "Licence"], ["selfie", "Selfie"], ["insurance", "Insurance"]].map(([k, l]) =>
-            d[k] ? `<a class="mt-ph" href="#" data-big="${k}"><img src="${esc(d[k])}" alt="${l}"><span>${l}</span></a>` : `<div class="mt-ph none"><span>${l}: missing</span></div>`).join("");
+            !d[k] ? `<div class="mt-ph none"><span>${l}: missing</span></div>`
+            : /^data:application\/pdf/.test(d[k]) ? `<a class="mt-ph" href="#" data-pdf="${k}"><span class="mt-pdf">PDF</span><span>${l} · open PDF</span></a>`
+            : `<a class="mt-ph" href="#" data-big="${k}"><img src="${esc(d[k])}" alt="${l}"><span>${l}</span></a>`).join("");
+          /* a PDF opens in a new tab from a private blob link (it never leaves your browser) */
+          $$("a[data-pdf]", box).forEach((x) => (x.onclick = async (e) => { e.preventDefault();
+            const blob = await (await fetch(d[x.dataset.pdf])).blob(); const u = URL.createObjectURL(new Blob([blob], { type: "application/pdf" }));
+            window.open(u, "_blank", "noopener"); setTimeout(() => URL.revokeObjectURL(u), 60000); }));
           $$("a[data-big]", box).forEach((x) => (x.onclick = (e) => { e.preventDefault(); const w = document.createElement("div"); w.className = "mt-view";
             w.innerHTML = `<img src="${esc(d[x.dataset.big])}" alt=""><button class="btn ghost slim">Close</button>`; w.onclick = () => w.remove(); document.body.appendChild(w); }));
         } catch (e) { toast(errMsg(e), true); b.disabled = false; b.textContent = "Show ID photos"; }
