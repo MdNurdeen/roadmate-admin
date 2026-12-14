@@ -1,49 +1,25 @@
-# RoadMate Admin
+# RoadMate Admin (v2, Dec 2026)
 
-Owner-only admin panel for RoadMate, in its own repository, separate from
-the driver app (MdNurdeen/roadmate).
+The owner-only control panel for the new RoadMate app.
 
-Live (once published): https://mdnurdeen.github.io/roadmate-admin/
+Live: https://mdnurdeen.github.io/roadmate-admin/
+
+## Sections
+
+- **Live**: map of jobs happening now, helpers online and live positions during a job; alerts for jobs that look stuck. Refreshes every 15 seconds.
+- **Requests**: search every job; open one for its full timeline (offers, match, arrival, price changes, who tapped Done, ratings, reports). Cancel or mark done a stuck job.
+- **People**: search everyone; profile, email, car, ratings, reports, jobs. Warn, pause, ban, unpause, mark helpers verified.
+- **Safety**: reports to handle, flagged accounts, low ratings and problems raised.
+- **Numbers**: 7, 30 or 90 days of requests, match rate, wait, money, cancellations, kinds of help, top helpers.
 
 ## Access
 
-- Login first: same email + password as the RoadMate app (Supabase auth).
-- Only `mohammednurdeen01@gmail.com` and `nurankhe786@gmail.com` can see
-  data. The lock is server-side: `supabase-admin.sql` creates an
-  `admin_allowlist` table no client can read, plus a SECURITY DEFINER
-  `admin_dashboard()` RPC that raises `not an admin` for everyone else.
-  A non-admin driver who signs in gets zero data.
-- No service-role/secret key is in this repo; only the public publishable
-  key, same as the driver app.
-- Read-only v1: nothing can be edited, deleted, or banned from here.
-- Chat message text is never shown, only message counts. Exact request
-  coordinates are never returned.
+Sign in with your RoadMate account (Google or email and password). Only emails in the
+`admin_allowlist` table can see anything. The lock is in the database: every
+`admin_*` function refuses anyone else. Only the public key is in this repo.
+Chat message text is never shown, only how many messages a job had.
 
-## Setup (one time)
+## Setup
 
-1. Run `supabase-admin.sql` once in the Supabase SQL editor for project
-   neardriver. Safe to re-run.
-2. Publish this repo with GitHub Pages (branch `main`, root).
-3. Open the live link, log in, then Add to Home Screen for its own icon.
-
-## What it shows (a1)
-
-- **Overview** — signups (total/today/week), live + alert-shift drivers,
-  requests (total/open/in progress/completed/cancelled/expired),
-  completed offer value + average, average rating, reports, blocks.
-- **Drivers** — everyone who signed up: name, email, platform, joined,
-  vehicle incl. plate, help offered, rating, helps given, requested /
-  completed-as-helper / cancellations, verified, Terms date, live/alert
-  status. Tap a driver for their full record. Search, platform filter,
-  date range, sort, CSV export.
-- **Requests** — the whole record: who requested, who helped, help type,
-  offer, note, status, times, duration, cancel/reopen who+role+reason,
-  ratings both ways, chat message count. Tap for the timeline.
-  Status filter chips, search, date range, sort, CSV export.
-- **Cancelled** — who cancelled (requester vs helper), reason, outcome
-  after, reason filter, frequent cancellers.
-- **Reports** — reports (who → whom, reason, note, linked request) and
-  blocks.
-
-Not in v1: ban/unban, edit/delete, message a driver, payments, live map,
-chat text.
+Run `supabase-admin-v2.sql` once in the Supabase SQL Editor (already run on Dec 13, 2026).
+`old-supabase-admin-v1.sql` is the old panel's file, kept for reference.
